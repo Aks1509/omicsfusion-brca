@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N preprocess_mutations
+#PBS -l nodes=1:ppn=8
+#PBS -l mem=16gb
+#PBS -l walltime=02:00:00
+#PBS -q workq
+#PBS -o results/preprocess_mutations.out
+#PBS -e results/preprocess_mutations.err
+
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+source ~/.bashrc
+conda activate omicsfusion
+PYTHON="$CONDA_PREFIX/bin/python"
+
+echo "Started: $(date)"
+$PYTHON preprocessing/preprocess_mutations.py
+echo "Finished: $(date)"

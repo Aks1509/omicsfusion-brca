@@ -1,0 +1,161 @@
+# OmicsFusion-BRCA — Master Config
+# All hyperparameters live here. Scripts read from this file only.
+
+project:
+  name: omicsfusion-brca
+  seed: 42
+  device: cuda:0
+  output_dir: results/
+  checkpoint_dir: checkpoints/
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  intersection_file: data/intersection_samples.txt
+  presence_file: data/modality_presence.pkl     # zero-embedding mask
+  n_folds: 5
+  holdout_fraction: 0.10
+  min_val_fold_n: 30          # gate threshold per class (informational only)
+  # LOCKED DECISION (see preprocessing/sample_intersection.py):
+  #   K >= 2 of 4 omics modalities required, RNA-seq mandatory anchor
+  #   Final cohort: 978 patients
+  #   5-class: Normal N=36 (val-fold=7.2, documented small-N caveat)
+  #   4-class (no Normal): HER2 N=78 (val-fold=15.6)
+  #   Missingness within cohort: mirna 1.3%, methylation 29.7%, mutations 54.7%
+  min_modalities_required: 2
+  total_cohort_n: 978
+
+modalities:
+  rna:
+    n_genes: 2000             # top MAD genes selected per fold
+    min_nonzero_frac: 0.20    # remove genes zero in >80% samples
+  mirna:
+    n_mirnas: 500
+    min_nonzero_frac: 0.20
+  methylation:
+    n_cpg: 1000
+    beta_clip_min: 0.001
+    beta_clip_max: 0.999
+    missing_threshold: 0.20   # remove CpGs missing in >20% samples
+  mutations:
+    n_cosmic_sbs: 28
+    n_pathways: 40
+    n_driver_genes: 50
+    total_dim: 119            # 28+40+1+50
+    cosmic_version: 3.3
+    genome_build: GRCh38
+    exome: true
+    min_sig_percent: 5
+  clinical:
+    features:
+      - age_at_diagnosis
+      - tumor_stage
+      - tumor_size
+      - lymph_node_positive
+      - grade
+      - menopause_status
+    # ER/PR/HER2 excluded — IHC circular dependency
+    input_dim: 18
+
+graphs:
+  string:
+    version: 12
+    confidence_threshold: 900
+    sensitivity: [700, 800]   # supplementary experiments
+  mirtarbase:
+    version: 9
+    jaccard_threshold: 0.3
+    sensitivity: [0.2, 0.4]
+
+model:
+  embed_dim: 128
+  rna_encoder:
+    in_dim: 54                # expr + mean + mad + hallmark_50 + essentiality
+    hidden_dim: 64
+    heads: [4, 4, 2]
+    layers: 3
+    dropout: 0.4
+    norm: batch
+  mirna_encoder:
+    in_dim: 25                # expr + mean + mad + family_pca_20 + target_count + conservation
+    hidden_dim: 32
+    heads: [4, 2]
+    layers: 2
+    dropout: 0.4
+    norm: batch
+  meth_encoder:
+    in_dim: 1000
+    hidden_dims: [256, 128, 128]
+    dropout: [0.4, 0.3, 0.0]
+    norm: layer
+  mut_encoder:
+    in_dim: 119
+    hidden_dims: [128, 128]
+    dropout: [0.4, 0.0]
+    norm: layer
+  clin_encoder:
+    in_dim: 18
+    hidden_dims: [64, 128]
+    dropout: [0.3, 0.0]
+    norm: layer
+  fusion:
+    n_modalities: 5
+    n_tokens: 6               # 5 modalities + CLS
+    n_heads: 4
+    attn_dropout: 0.1
+  classifier:
+    hidden_dim: 64
+    n_classes: 5
+    dropout: 0.4
+  modality_dropout:
+    p: 0.15
+    min_survivors: 1
+
+training:
+  epochs: 150
+  batch_size: 32
+  early_stop_patience: 25
+  lr: 3.0e-4
+  weight_decay: 1.0e-3
+  grad_clip: 1.0
+  label_smoothing: 0.1
+  mixed_precision: true
+  scheduler:
+    type: ReduceLROnPlateau
+    mode: max
+    factor: 0.5
+    patience: 10
+    min_lr: 1.0e-6
+
+pretraining:
+  epochs: 50
+  rna:
+    mask_fraction: 0.15
+    loss: mse
+  methylation:
+    mask_fraction: 0.20
+    loss: mse
+  mutation:
+    loss: mse
+  mirna_byol:
+    batch_size: 32
+    tau: 0.99
+    proj_dim: 64
+    aug_edge_dropout: 0.20
+    aug_noise_std: 0.10
+
+metabric:
+  gene_coverage_min: 0.85     # warn if shared genes < 85% of TCGA top-2000
+  modalities: [rna, clinical]
+
+classes:
+  0: Normal
+  1: LumA
+  2: LumB
+  3: HER2
+  4: TNBC
+
+logging:
+  use_wandb: false            # set true when ready
+  wandb_project: omicsfusion-brca
+  log_every_n_steps: 10

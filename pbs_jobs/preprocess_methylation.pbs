@@ -1,0 +1,11 @@
+#!/bin/bash
+#PBS -N prep_meth
+#PBS -q gpu
+#PBS -l select=1:ncpus=4
+#PBS -l walltime=12:00:00
+#PBS -j oe
+#PBS -o logs/preprocess_methylation.out
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+"$CONDA_PREFIX/bin/python3" -u preprocessing/preprocess_methylation.py

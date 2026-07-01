@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -N train_f2_we
+#PBS -q gpu
+#PBS -l select=1:ncpus=4
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -o logs/train_fold2_weighted_loss.out
+
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+"$CONDA_PREFIX/bin/python3" training/train.py \
+    --fold 2 \
+    --imbalance_mode weighted_loss \
+    --n_epochs 100 \
+    --patience 15

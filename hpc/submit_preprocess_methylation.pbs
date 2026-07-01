@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N preprocess_methylation
+#PBS -l nodes=1:ppn=8
+#PBS -l mem=32gb
+#PBS -l walltime=08:00:00
+#PBS -q workq
+#PBS -o results/preprocess_methylation.out
+#PBS -e results/preprocess_methylation.err
+
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+PYTHON="$CONDA_PREFIX/bin/python"
+
+echo "Started: $(date)"
+$PYTHON preprocessing/preprocess_methylation.py
+echo "Finished: $(date)"

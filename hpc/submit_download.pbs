@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N omicsfusion_download
+#PBS -l nodes=1:ppn=4
+#PBS -l mem=16gb
+#PBS -l walltime=12:00:00
+#PBS -q workq
+#PBS -o results/download.out
+#PBS -e results/download.err
+
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+PYTHON="$CONDA_PREFIX/bin/python"
+
+echo "Download started: $(date)"
+$PYTHON data/download_tcga.py
+echo "Download finished: $(date)"

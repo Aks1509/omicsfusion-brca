@@ -1,0 +1,12 @@
+#!/bin/bash
+#PBS -N diag_rnagat
+#PBS -q gpu
+#PBS -l select=1:ncpus=4
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -o logs/diag_rna_gat_only_v2.out
+
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+"$CONDA_PREFIX/bin/python3" training/train_rna_gat_only_diag.py

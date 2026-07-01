@@ -1,0 +1,12 @@
+#!/bin/bash
+#PBS -N diag_rnagat
+#PBS -q gpu
+#PBS -l select=1:ncpus=4
+#PBS -l walltime=02:00:00
+#PBS -j oe
+#PBS -o logs/test_rna_concat.out
+
+cd $PBS_O_WORKDIR
+source ~/.bashrc
+conda activate omicsfusion
+"$CONDA_PREFIX/bin/python3" training/test_rna_concat.py
