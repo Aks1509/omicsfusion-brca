@@ -44,3 +44,4 @@ Thumbs.db
 
 # Results (reproducible from scripts, keep summary tables manually)
 results/*.pkl
+results/*.txt
